@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness Finance · 复式记账台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f766e'/><text x='32' y='44' font-size='32' font-family='system-ui' font-weight='700' fill='white' text-anchor='middle'>F</text></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">F</div>
+      <div class="brand-text">
+        <strong>Harness Finance</strong>
+        <span id="ledgerName">default</span>
+      </div>
+    </div>
+
+    <div class="side-metrics" id="sideMetrics"></div>
+
+    <div class="side-head">
+      <span>账户</span>
+      <button class="link-btn" id="btnNewAccount" type="button">＋ 新建</button>
+    </div>
+    <div class="account-list" id="accountList">
+      <div class="empty-mini">加载中…</div>
+    </div>
+
+    <div class="side-foot">
+      <span class="live-dot" id="liveDot"></span>
+      <span id="liveText">正在连接…</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <nav class="tabs" id="tabs">
+        <button type="button" class="tab is-active" data-tab="overview">概览</button>
+        <button type="button" class="tab" data-tab="post">过账</button>
+        <button type="button" class="tab" data-tab="entries">分录</button>
+        <button type="button" class="tab" data-tab="trial">试算平衡</button>
+      </nav>
+      <div class="topstatus">
+        <span class="chip" id="chipBalance">—</span>
+        <span class="chip quiet" id="chipAbox">—</span>
+      </div>
+    </header>
+
+    <section class="panel is-active" data-panel="overview">
+      <div class="stat-grid" id="statGrid"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>ABox 投影</h3>
+          <span class="hint">N3 实例三元组 · 重启后由 SQLite 重建</span>
+        </div>
+        <div class="abox-grid" id="aboxGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>最近分录</h3>
+          <button type="button" class="link-btn" data-goto="entries">查看全部 →</button>
+        </div>
+        <div class="table-wrap" id="recentTable"></div>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="post">
+      <div class="card post-card">
+        <div class="card-head">
+          <h3>过账</h3>
+          <span class="hint">借贷必须相等 · 超过阈值需人工确认</span>
+        </div>
+
+        <div class="field">
+          <label for="entryDesc">摘要</label>
+          <input id="entryDesc" type="text" placeholder="例：客户回款 / 购买打印纸" autocomplete="off">
+        </div>
+
+        <div class="posting-head">
+          <span>账户</span><span>方向</span><span>金额</span><span></span>
+        </div>
+        <div id="postingRows"></div>
+
+        <div class="posting-foot">
+          <button type="button" class="link-btn" id="btnAddRow">＋ 增加一行</button>
+        </div>
+
+        <div class="post-total">
+          <div class="total-cell"><span>借方合计</span><b id="sumDebit">0</b></div>
+          <div class="total-cell"><span>贷方合计</span><b id="sumCredit">0</b></div>
+          <div class="total-cell"><span>差额</span><b id="sumDiff">0</b></div>
+          <div class="total-flag" id="balanceFlag">等待输入</div>
+        </div>
+
+        <div class="approval" id="approvalBox" hidden>
+          <div class="approval-text">
+            <strong>需要人工确认</strong>
+            <span id="approvalMsg"></span>
+          </div>
+          <button type="button" class="btn warn" id="btnApprove">确认并过账</button>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn primary" id="btnPost">过账</button>
+          <button type="button" class="btn ghost" id="btnReset">重置</button>
+          <span class="kbd-hint">Ctrl / ⌘ + Enter 提交</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="entries">
+      <div class="card">
+        <div class="card-head">
+          <h3>分录</h3>
+          <span class="hint" id="entriesCount"></span>
+        </div>
+        <div class="filters">
+          <input id="fKeyword" type="text" placeholder="摘要关键词" autocomplete="off">
+          <select id="fCategory">
+            <option value="">全部类别</option>
+            <option value="ASSET">资产</option>
+            <option value="LIABILITY">负债</option>
+            <option value="EQUITY">权益</option>
+            <option value="INCOME">收入</option>
+            <option value="EXPENSE">费用</option>
+          </select>
+          <select id="fStatus">
+            <option value="">全部状态</option>
+            <option value="POSTED">已过账</option>
+            <option value="DRAFT">草稿</option>
+            <option value="LOCKED">已锁定</option>
+            <option value="REJECTED">已拒绝</option>
+          </select>
+          <input id="fMinAmount" type="number" min="0" step="1" placeholder="最小金额">
+          <button type="button" class="btn ghost small" id="btnFilter">筛选</button>
+        </div>
+        <div class="table-wrap" id="entriesTable"></div>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="trial">
+      <div class="card">
+        <div class="card-head">
+          <h3>按类别试算</h3>
+          <span class="hint" id="trialHint"></span>
+        </div>
+        <div class="table-wrap" id="trialTable"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>按账户明细</h3>
+          <span class="hint">signedBalance 已按正常余额方向折算</span>
+        </div>
+        <div class="table-wrap" id="trialDetailTable"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="card-head">
+      <h3>新建账户</h3>
+      <button type="button" class="icon-btn" id="btnCloseModal" aria-label="关闭">×</button>
+    </div>
+    <form id="accountForm">
+      <div class="field">
+        <label for="accName">名称</label>
+        <input id="accName" type="text" placeholder="例：银行存款" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="accCategory">类别</label>
+        <select id="accCategory">
+          <option value="asset">资产 · 借方正常余额</option>
+          <option value="liability">负债 · 贷方正常余额</option>
+          <option value="equity">权益 · 贷方正常余额</option>
+          <option value="income">收入 · 贷方正常余额</option>
+          <option value="expense">费用 · 借方正常余额</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="accOpening">期初余额<span class="opt">可选</span></label>
+        <input id="accOpening" type="number" step="1" min="0" placeholder="0">
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn primary">创建</button>
+        <button type="button" class="btn ghost" id="btnCancelModal">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-scrim" data-close-drawer></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true">
+    <div class="card-head">
+      <h3>分录详情</h3>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="关闭">×</button>
+    </div>
+    <div id="drawerBody"></div>
+  </aside>
+</div>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>

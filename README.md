@@ -22,12 +22,31 @@ Not published to npm yet. From a clone:
 
 ```bash
 pnpm install
-pnpm dev
+
+pnpm serve      # 打开 http://127.0.0.1:5178
+pnpm seed       # 可选：灌一套演示账本（幂等）
+
+pnpm dev        # 或只跑一遍终端 demo（不启动服务）
 ```
 
-`pnpm dev` boots a real Cordis host, installs the plugin (9 tools), then creates two accounts and posts a sample entry. `pnpm test` runs the full suite (43 tests).
+`pnpm serve` 启动真实 Cordis 宿主 + SQLite 账本 + 本地 HTTP 服务，浏览器里是一个四页签的记账台：概览、过账、分录、试算平衡。
+
+`pnpm dev` boots a real Cordis host, installs the plugin (9 tools), then creates two accounts and posts a sample entry. `pnpm test` runs the full suite (53 tests).
 
 The runtime is pinned to DeepSeek Harness `0.2.2-rc.5` (upstream `2e39e704`). `pnpm install` resolves the complete peer graph automatically; no manual peer patching. See `docs/dsh-runtime.md` for the exact package matrix.
+
+## Web UI
+
+![overview](docs/ui-overview.png)
+
+UI 不是另一套实现：它调用宿主里那 9 个工具，因此审批阈值、借贷校验、本体一致性检查与 agent 完全相同。
+
+- **概览** — 资产 / 负债 / 收入 / 费用、净头寸与利润、ABox 三元组与借贷流量、最近分录
+- **过账** — 多行借贷实时合计，差额为 0 才可提交；超阈值弹人工确认，确认后带 `approved=true` 重试
+- **分录** — 关键词 / 类别 / 状态 / 金额筛选，点击行看完整 postings
+- **试算平衡** — 按类别汇总 + 按账户 `signedBalance` 明细
+
+零构建、零前端依赖：`web/` 是原生 HTML/CSS/ESM，`server/http.ts` 用 `node:http`。接口与错误码映射见 [docs/web-ui.md](docs/web-ui.md)。
 
 ## Concepts
 
@@ -80,7 +99,8 @@ Alpha. Currently shipping:
 - Ontology layer: TBox Turtle + N3 ABox store + lazy Konclude OWL reasoner + ABox summary (incl. balanced flag) / export-dot
 - ABox rebuild on startup: `FinanceService` reconstructs the N3 instance store from SQLite repositories (accounts + entries + postings), so restarts do not zero out the ontology view
 - SQLite persistence (better-sqlite3) with repository pattern; In-memory mode for dev/test
-- Unit tests for domain invariants, repository CRUD, entry search, ABox↔domain sync consistency, and ABox restart rebuild
+- Local web UI (`pnpm serve`) driving the same 9 tools: overview, posting, entries, trial balance
+- Unit tests for domain invariants, repository CRUD, entry search, ABox↔domain sync consistency, ABox restart rebuild, and the HTTP API contract (53 tests)
 - TBox/ABox CLI (`scripts/reason.ts`) with DOT export, sample ABox, `--dry-run` health-check, and reasoner-failure degradation
 
 ## Design notes
@@ -93,6 +113,7 @@ Alpha. Currently shipping:
 - [docs/ontology-visualization.md](docs/ontology-visualization.md) — 本体可视化路线
 - [docs/fibo-integration-strategy.md](docs/fibo-integration-strategy.md) — FIBO 接入策略
 - [docs/abox-domain-consistency.md](docs/abox-domain-consistency.md) — ABox 与 domain 层一致性契约
+- [docs/web-ui.md](docs/web-ui.md) — Web UI 与 HTTP 接口
 
 ## License
 
