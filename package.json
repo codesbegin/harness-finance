@@ -65,6 +65,8 @@
     "build": "tsdown",
     "test": "node --import tsx --test --test-force-exit test/*.test.ts",
     "dev": "node --import tsx scripts/dev.ts",
+    "serve": "node --import tsx scripts/serve.ts",
+    "seed": "node --import tsx scripts/seed.ts",
     "reason": "tsx scripts/reason.ts",
     "reason:dot": "tsx scripts/reason.ts --export-dot docs/tbox.dot",
     "reason:abox": "tsx scripts/reason.ts --abox ontology/sample.abox.json",
